@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.edushare</groupId>
+        <artifactId>edushare-server</artifactId>
+        <version>2.0.0</version>
+    </parent>
+    <artifactId>edushare-ocr</artifactId>
+    <name>edushare-ocr</name>
+    <description>图片 OCR 识别：本地 Tess4J 模型 + 大模型视觉 API 双通道</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.edushare</groupId>
+            <artifactId>edushare-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.edushare</groupId>
+            <artifactId>edushare-security</artifactId>
+        </dependency>
+        <!-- 复用文件模块：按 fileId 读取已上传图片（含权限校验） -->
+        <dependency>
+            <groupId>com.edushare</groupId>
+            <artifactId>edushare-file</artifactId>
+        </dependency>
+        <!-- 本地 OCR 引擎：Tess4J 内含 Tesseract 原生库（Windows/Linux/Mac x86_64） -->
+        <dependency>
+            <groupId>net.sourceforge.tess4j</groupId>
+            <artifactId>tess4j</artifactId>
+        </dependency>
+        <!-- 大模型视觉 API 通道：WebClient -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+    </dependencies>
+</project>

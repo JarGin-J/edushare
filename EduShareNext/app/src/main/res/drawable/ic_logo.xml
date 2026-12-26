@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp" android:height="120dp" android:viewportWidth="512" android:viewportHeight="512">
+    <!-- 品牌红底圆角矩形 -->
+    <path android:fillColor="#FF244F"
+        android:pathData="M112,0 L400,0 Q512,0 512,112 L512,400 Q512,512 400,512 L112,512 Q0,512 0,400 L0,112 Q0,0 112,0 Z"/>
+    <!-- 毕业帽 + 帽檐 + 流苏杆（白色描边，stroke 必须写在每个 path 上） -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="15" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M256,112 L405,184 L256,256 L107,184 Z M157,208 V248 Q256,296 355,248 V208 M405,184 V255"/>
+    <!-- 流苏圆点 -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M405,259 A9,9 0,1 0,405 277 A9,9 0,1 0,405 259"/>
+    <!-- 打开的书本 + 中缝 + 笔记线 -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="15" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M256,309 C207,279 151,278 105,291 V393 C164,378 214,391 256,420 C298,391 348,378 407,393 V291 M256,309 V420 M298,334 H365 M298,365 H365"/>
+</vector>

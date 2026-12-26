@@ -1,0 +1,13 @@
+package com.edushare.system.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
+
+/** B 端管理员登录请求 POST /api/v1/auth/login */
+@Data
+public class LoginRequest {
+    @NotBlank(message = "用户名不能为空")
+    private String username;
+    @NotBlank(message = "密码不能为空")
+    private String password;
+}

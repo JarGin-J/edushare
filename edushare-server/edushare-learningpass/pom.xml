@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.edushare</groupId>
+        <artifactId>edushare-server</artifactId>
+        <version>2.0.0</version>
+    </parent>
+    <artifactId>edushare-learningpass</artifactId>
+    <name>edushare-learningpass</name>
+    <description>学习通课程信息导入</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.edushare</groupId>
+            <artifactId>edushare-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>com.edushare</groupId>
+            <artifactId>edushare-security</artifactId>
+        </dependency>
+        <!-- T03：课程匹配需要访问开课实例/课程主体/成员（course）与学校（system） -->
+        <dependency>
+            <groupId>com.edushare</groupId>
+            <artifactId>edushare-course</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.edushare</groupId>
+            <artifactId>edushare-system</artifactId>
+        </dependency>
+        <!-- 后端 Jsoup 课程抓取：HTML 解析 + HttpClient 单会话 -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+        </dependency>
+    </dependencies>
+</project>

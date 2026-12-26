@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- 通知小图标：白色毕业帽+书本描边（与 logo 形状一致）。系统按 alpha 蒙版渲染，
+         底色由 NotificationPresenter.setColor(#FF244F) 决定。stroke 必须写在每个 path 上。
+         线条加粗到 30，保证 24dp 小尺寸下清晰。 -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="30" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M256,112 L405,184 L256,256 L107,184 Z M157,208 V248 Q256,296 355,248 V208 M405,184 V255"/>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M405,255 A11,11 0,1 0,405 277 A11,11 0,1 0,405 255"/>
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="30" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M256,309 C207,279 151,278 105,291 V393 C164,378 214,391 256,420 C298,391 348,378 407,393 V291 M256,309 V420 M298,334 H365 M298,365 H365"/>
+</vector>

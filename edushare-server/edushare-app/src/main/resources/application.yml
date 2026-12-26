@@ -1,0 +1,149 @@
+spring:
+  application:
+    name: edushare-server
+  datasource:
+    url: jdbc:mysql://${DB_HOST:db.example.com}:${DB_PORT:23946}/edushare-test?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:CHANGE_ME_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+  # Redis 连接（内容审核队列 / 通知广播共用）；与 B 端 edushare-admin-server 保持同一实例
+  data:
+    redis:
+      host: ${REDIS_HOST:server.example.com}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:CHANGE_ME_REDIS_PASSWORD}
+      timeout: 5s
+  # 文件上传上限（Spring multipart 解析器层，需大于业务层 storage.max-size-mb）
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 60MB
+  task:
+    execution:
+      pool:
+        core-size: 8       # @Async 常驻线程（AI分析、UGC自动审核等后台任务）
+        max-size: 32       # 后台任务并发上限
+        queue-capacity: 100
+        keep-alive: 60s
+        thread-name-prefix: edushare-async-
+        allow-core-thread-timeout: true
+
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  tomcat:
+    threads:
+      max: 200           # HTTP 请求并发上限（默认 200，显式声明便于压测/调优）
+      min-spare: 20      # 常驻工作线程，减少突发请求创建线程开销
+    max-connections: 8192
+    accept-count: 200
+    connection-timeout: 20000ms
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# 所有敏感配置均通过环境变量注入，并带开发默认值兜底（注入+默认值共存）
+edushare:
+  jwt:
+    # 生产必须通过 JWT_SECRET 覆盖；下方默认值仅用于本地开发
+    secret: ${JWT_SECRET:CHANGE_ME_JWT_SECRET_32_BYTES_MINIMUM_KEY}
+    expire-hours: ${JWT_EXPIRE_HOURS:24}
+    # 登录长 token 空闲时长：App 7 天、Web 2 小时；有操作自动续期（滑动过期）
+    refresh-days: ${JWT_REFRESH_DAYS:7}
+    web-refresh-hours: ${JWT_WEB_REFRESH_HOURS:2}
+    # Web 端 access token 短周期（分钟）：到期后用长 token 静默续期并换发新长 token
+    web-access-minutes: ${JWT_WEB_ACCESS_MINUTES:60}
+  # 跨域允许来源（逗号分隔，支持通配模式；默认 * 兼容所有来源，可收紧为前端域名）
+  cors:
+    allowed-origin-patterns: ${EDUSHARE_CORS_ORIGINS:*}
+  file:
+    storage-path: ${FILE_STORAGE_PATH:./data/files}
+    max-size-mb: ${FILE_MAX_SIZE_MB:20}
+    allowed-types: ${FILE_ALLOWED_TYPES:txt,pdf,docx,jpg,jpeg,png}
+  ai:
+    # 模型与密钥只在服务端；IDEA 本地运行直接用下方默认值，生产请用环境变量覆盖。
+    provider: ${AI_PROVIDER:deepseek}
+    api-key: ${DEEPSEEK_API_KEY:CHANGE_ME_DEEPSEEK_API_KEY}
+    base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+    model-name: ${AI_MODEL_NAME:deepseek-flash}
+    model-version: ${AI_MODEL_VERSION:v1}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:60}
+    max-retries: ${AI_MAX_RETRIES:2}
+    # 群体分析最低统计人数，人数不足不展示细分数据
+    min-participants: ${AI_MIN_PARTICIPANTS:5}
+  # 统一对象存储：local 本地文件系统 / cos 腾讯云 COS
+  # 密钥以环境变量优先、下方默认值为兜底；轮换密钥时只需重设环境变量，无需改代码。
+  storage:
+    provider: ${STORAGE_PROVIDER:cos}
+    max-size-mb: ${STORAGE_MAX_SIZE_MB:50}
+    local:
+      path: ${STORAGE_LOCAL_PATH:./data/storage}
+      public-base-url: ${STORAGE_LOCAL_PUBLIC_BASE_URL:}
+    cos:
+      # 注意：本项目为本地工程（非公开仓库），密钥仅存在于服务端配置，不进入客户端/日志。
+      secret-id: ${COS_SECRET_ID:CHANGE_ME_COS_SECRET_ID}
+      secret-key: ${COS_SECRET_KEY:CHANGE_ME_COS_SECRET_KEY}
+      bucket: ${COS_BUCKET:CHANGE_ME_COS_BUCKET}
+      region: ${COS_REGION:ap-chengdu}
+      # 自定义域名/CDN（可选），配置后签名 URL 用该域名
+      public-base-url: ${COS_PUBLIC_BASE_URL:}
+      endpoint-suffix: ${COS_ENDPOINT_SUFFIX:}
+      sign-expire-seconds: ${COS_SIGN_EXPIRE_SECONDS:3600}
+  # 学习通后端抓取：会话有效期（分钟）。Cookie 只存内存，不落库、不写日志
+  chaoxing:
+    session-ttl-minutes: ${CHAOXING_SESSION_TTL_MINUTES:30}
+  # 图片 OCR 识别：本地 Tess4J 模型为主，大模型视觉 API 为可选通道
+  ocr:
+    # 引擎策略：local 本地 / api 大模型 / auto 本地优先失败降级 api
+    engine: ${OCR_ENGINE:auto}
+    # Tesseract 训练数据目录（把 chi_sim.traineddata / eng.traineddata 放这里）
+    tessdata-path: ${OCR_TESSDATA_PATH:./tessdata}
+    language: ${OCR_LANGUAGE:chi_sim+eng}
+    oem: ${OCR_OEM:3}
+    psm: ${OCR_PSM:6}
+    scale: ${OCR_SCALE:2.0}
+    preprocess: ${OCR_PREPROCESS:true}
+    max-image-mb: ${OCR_MAX_IMAGE_MB:10}
+    # 图像识别 AI 通道：复用已配置的 DeepSeek（base-url/api-key 与 edushare.ai 同一套），
+    # 不再单独维护一套 OpenAI 密钥。auto 策略下本地引擎优先，AI 通道作为增强兜底。
+    api:
+      enabled: ${OCR_API_ENABLED:true}
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+      api-key: ${DEEPSEEK_API_KEY:CHANGE_ME_DEEPSEEK_API_KEY}
+      model: ${OCR_API_MODEL:deepseek-chat}
+      timeout-seconds: ${OCR_API_TIMEOUT_SECONDS:60}
+  # 站内消息 SSE 多实例扩展：Redis Pub/Sub 广播通道，默认关闭（单实例行为不变）
+  notification:
+    redis:
+      # 默认开启：B 端系统消息需经此广播通道实时推送到 App；单实例无 Redis 时会静默降级
+      enabled: ${NOTIFICATION_REDIS_ENABLED:true}
+      channel: ${NOTIFICATION_REDIS_CHANNEL:edushare-notification}
+  # 内容审核队列：新发笔记/校园帖先写 Redis ZSet，B 端过审后写回 SQL，默认关闭
+  content-review:
+    redis:
+      enabled: ${CONTENT_REVIEW_REDIS_ENABLED:false}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.edushare: debug
