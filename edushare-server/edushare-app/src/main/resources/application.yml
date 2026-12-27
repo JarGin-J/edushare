@@ -100,9 +100,10 @@ edushare:
       secret-key: ${COS_SECRET_KEY:CHANGE_ME_COS_SECRET_KEY}
       bucket: ${COS_BUCKET:CHANGE_ME_COS_BUCKET}
       region: ${COS_REGION:ap-chengdu}
-      # 自定义域名/CDN（可选），配置后签名 URL 用该域名
-      public-base-url: ${COS_PUBLIC_BASE_URL:}
-      endpoint-suffix: ${COS_ENDPOINT_SUFFIX:}
+      # 自定义访问域名（COS 源站域名 CNAME -> <bucket>.cos.<region>.myqcloud.com）：
+      # 上传/读取/删除与签名 URL 默认都走示例自定义域名，可用环境变量覆盖
+      public-base-url: ${COS_PUBLIC_BASE_URL:https://cos.example.com}
+      endpoint-suffix: ${COS_ENDPOINT_SUFFIX:https://cos.example.com}
       sign-expire-seconds: ${COS_SIGN_EXPIRE_SECONDS:3600}
   # 学习通后端抓取：会话有效期（分钟）。Cookie 只存内存，不落库、不写日志
   chaoxing:

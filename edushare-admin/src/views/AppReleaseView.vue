@@ -76,11 +76,13 @@
           <div style="width:100%">
             <el-input v-model="releaseForm.downloadUrl" placeholder="直接填写 APK 下载直链 URL，或在下方上传 APK 包自动生成" />
             <div style="margin-top:8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <el-input v-model="releaseForm.apkFileName" placeholder="自定义 APK 文件名（可选），如 edushare-2.0.0.apk" style="width:280px" clearable />
               <el-upload
                 :action="apkUploadUrl"
                 :headers="uploadHeaders"
                 name="file"
                 accept=".apk"
+                :data="apkUploadData"
                 :show-file-list="false"
                 :before-upload="beforeApkUpload"
                 :on-success="onApkUploadSuccess"
@@ -91,7 +93,7 @@
                 已选：{{ releaseForm.fileName }}<template v-if="releaseForm.fileSize">（{{ formatSize(releaseForm.fileSize) }}）</template>
               </span>
             </div>
-            <div class="hint">上传成功后自动填入对象 key，C 端读取版本信息时实时重签为 7 天有效下载链接；单文件不超过 50MB。</div>
+            <div class="hint">可填写自定义 APK 文件名（不填则系统生成随机文件名；未写后缀自动补 .apk）；上传成功后自动填入对象 key，C 端读取版本信息时实时重签为 7 天有效下载链接；单文件不超过 50MB。</div>
           </div>
         </el-form-item>
         <el-form-item label="强制更新">
@@ -165,7 +167,12 @@ const savingRelease = ref(false)
 const uploadingApk = ref(false)
 const releaseForm = reactive({
   id: null, versionCode: 1, versionName: '', releaseNotes: '', downloadUrl: '',
-  fileSize: null, fileName: '', forceUpdate: false, isCurrent: true
+  fileSize: null, fileName: '', apkFileName: '', forceUpdate: false, isCurrent: true
+})
+// 上传 APK 时把自定义文件名作为 fileName 表单字段传给后端存储
+const apkUploadData = computed(() => {
+  const name = (releaseForm.apkFileName || '').trim()
+  return name ? { fileName: name } : {}
 })
 
 function unwrap (resp) {
@@ -250,7 +257,7 @@ function beforeApkUpload (file) {
   if (!/\.apk$/i.test(file.name || '')) { ElMessage.warning('请选择 .apk 安装包'); return false }
   if (file.size > 50 * 1024 * 1024) { ElMessage.warning('APK 不能超过 50MB'); return false }
   uploadingApk.value = true
-  releaseForm.fileName = file.name
+  releaseForm.fileName = (releaseForm.apkFileName || '').trim() || file.name
   releaseForm.fileSize = file.size
   return true
 }
@@ -260,6 +267,12 @@ function onApkUploadSuccess (res) {
     const key = unwrap(res)
     if (!key || typeof key !== 'string') { ElMessage.error('上传返回无地址'); return }
     releaseForm.downloadUrl = key
+    // 后端会清洗/补全扩展名，回显最终保存的文件名
+    const keyName = decodeURIComponent(key.split('/').pop() || '')
+    if (keyName) {
+      releaseForm.apkFileName = keyName
+      releaseForm.fileName = keyName
+    }
     ElMessage.success('APK 已上传，下载地址已自动填入')
   } catch (e) { ElMessage.error(e.message || 'APK 上传失败') }
 }
@@ -282,6 +295,7 @@ function resetReleaseForm () {
   releaseForm.downloadUrl = ''
   releaseForm.fileSize = null
   releaseForm.fileName = ''
+  releaseForm.apkFileName = ''
   releaseForm.forceUpdate = false
   releaseForm.isCurrent = true
 }
@@ -297,7 +311,11 @@ function editRelease (row) {
   releaseForm.releaseNotes = row.releaseNotes || ''
   releaseForm.downloadUrl = row.downloadUrl || ''
   releaseForm.fileSize = row.fileSize || null
-  releaseForm.fileName = row.downloadUrl && !/^https?:\/\//i.test(row.downloadUrl) ? row.downloadUrl.split('/').pop() : ''
+  const keyName = row.downloadUrl && !/^https?:\/\//i.test(row.downloadUrl)
+    ? decodeURIComponent(row.downloadUrl.split('/').pop() || '')
+    : ''
+  releaseForm.fileName = keyName
+  releaseForm.apkFileName = /\.apk$/i.test(keyName) ? keyName : ''
   releaseForm.forceUpdate = !!row.forceUpdate
   releaseForm.isCurrent = !!row.isCurrent
   window.scrollTo({ top: 0, behavior: 'smooth' })

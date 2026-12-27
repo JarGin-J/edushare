@@ -31,11 +31,12 @@ public class StorageController {
         this.storageService = storageService;
     }
 
-    @Operation(summary = "上传文件（bizType: avatar/course_intro/note_file/other）")
+    @Operation(summary = "上传文件（bizType: avatar/course_intro/note_file/other；fileName 可选自定义文件名）")
     @PostMapping("/upload")
     public Result<StorageObjectResponse> upload(@RequestParam("file") MultipartFile file,
-                                                @RequestParam(value = "bizType", required = false, defaultValue = "other") String bizType) {
-        return Result.ok(storageService.upload(LoginUserContext.getUserId(), file, bizType));
+                                                @RequestParam(value = "bizType", required = false, defaultValue = "other") String bizType,
+                                                @RequestParam(value = "fileName", required = false) String fileName) {
+        return Result.ok(storageService.upload(LoginUserContext.getUserId(), file, bizType, fileName));
     }
 
     @Operation(summary = "查询对象信息（含访问 URL）")

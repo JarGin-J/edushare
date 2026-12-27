@@ -59,8 +59,17 @@ public class StorageService {
         return localStorage;
     }
 
-    /** 上传：校验 → 生成 key → 存对象 → 落库 → 返回访问信息 */
+    /** 上传（不使用自定义文件名，兼容既有调用方） */
     public StorageObjectResponse upload(Long userId, MultipartFile file, String bizType) {
+        return upload(userId, file, bizType, null);
+    }
+
+    /**
+     * 上传：校验 → 生成 key → 存对象 → 落库 → 返回访问信息。
+     * fileName 非空时使用自定义文件名（如 APK 安装包 edushare-2.0.0.apk）：清洗非法字符，
+     * 扩展名强制与上传文件一致，未写后缀时自动补全；为空则沿用 uuid.ext 文件名。
+     */
+    public StorageObjectResponse upload(Long userId, MultipartFile file, String bizType, String fileName) {
         if (userId == null) throw new BizException(ErrorCode.UNAUTHORIZED, "请先登录");
         if (file == null || file.isEmpty()) throw new BizException(ErrorCode.BAD_REQUEST, "文件不能为空");
 
@@ -75,11 +84,14 @@ public class StorageService {
         }
         String contentType = file.getContentType() == null ? "application/octet-stream" : file.getContentType();
 
-        // key 规则：bizType/yyyy/MM/uuid.ext，业务隔离 + 防重名 + 防路径穿越
+        // key 规则：bizType/yyyy/MM/文件名（未指定文件名时用 uuid.ext），业务隔离 + 防路径穿越
         String safeBiz = (bizType == null || bizType.isBlank()) ? "other" : bizType.replaceAll("[^a-zA-Z0-9_-]", "");
         if (safeBiz.isEmpty()) safeBiz = "other";
-        String key = safeBiz + "/" + LocalDate.now() + "/" + UUID.randomUUID().toString().replace("-", "")
-                + (ext.isEmpty() ? "" : "." + ext);
+        String customName = sanitizeUploadFileName(fileName, ext);
+        String storedName = customName == null
+                ? UUID.randomUUID().toString().replace("-", "") + (ext.isEmpty() ? "" : "." + ext)
+                : customName;
+        String key = safeBiz + "/" + LocalDate.now() + "/" + storedName;
 
         byte[] bytes;
         try {
@@ -102,7 +114,7 @@ public class StorageService {
         StorageObject obj = new StorageObject();
         obj.setUploaderId(userId);
         obj.setObjectKey(key);
-        obj.setOriginalName(originalName);
+        obj.setOriginalName(customName == null ? originalName : customName);
         obj.setContentType(contentType);
         obj.setFileSize(file.getSize());
         obj.setSha256(sha256);
@@ -291,6 +303,42 @@ public class StorageService {
             r.setUrl(obj.getPublicUrl());
         }
         return r;
+    }
+
+    /**
+     * 清洗自定义上传文件名：去路径、保留中文/字母数字与 . _ ( ) - 空格，其余替换为 _；
+     * 禁止 . / .. 片段，扩展名强制为上传文件真实扩展名，最长 100 字符。结果为空返回 null。
+     */
+    private String sanitizeUploadFileName(String fileName, String ext) {
+        if (fileName == null) return null;
+        String name = fileName.trim();
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        if (slash >= 0) name = name.substring(slash + 1);
+        name = name.replaceAll("[\\r\\n\\t]", " ")
+                .replaceAll("[^\\p{L}\\p{N}._()\\- ]", "_")
+                .replaceAll("\\s+", " ")
+                .replaceAll("\\.{2,}", ".")
+                .trim();
+        while (name.startsWith(".")) name = name.substring(1);
+        while (name.endsWith(".")) name = name.substring(0, name.length() - 1);
+        if (name.isEmpty()) return null;
+        String lowerExt = ext == null ? "" : ext.toLowerCase(Locale.ROOT);
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) {
+            String candidate = name.substring(dot + 1).toLowerCase(Locale.ROOT);
+            if (!candidate.equals(lowerExt)) {
+                name = name.substring(0, dot) + (lowerExt.isEmpty() ? "" : "." + lowerExt);
+            }
+        } else if (!lowerExt.isEmpty()) {
+            name = name + "." + lowerExt;
+        }
+        if (name.length() > 100) {
+            String suffix = lowerExt.isEmpty() ? "" : "." + lowerExt;
+            String base = name.endsWith(suffix) ? name.substring(0, name.length() - suffix.length()) : name;
+            int baseMax = Math.max(1, 100 - suffix.length());
+            name = (base.length() > baseMax ? base.substring(0, baseMax) : base) + suffix;
+        }
+        return name;
     }
 
     private String ext(String name) {

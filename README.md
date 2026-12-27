@@ -40,18 +40,12 @@
 脱敏代码/
 ├── README.md                      # 项目说明（本文件）
 ├── CHANGELOG.md                   # 更新日志
-├── docs/                          # 开发文档（API 契约 / 部署 / AI 配置 / 进度等）
-├── 智学汇（EduShare）软件需求规格说明书.md
-├── 智学汇（EduShare）软件开发设计文档.md
-├── 智学汇（EduShare）软件开发企划书.md
 ├── edushare-server/               # C 端业务后端（Maven 多模块，Spring Boot 3.2.5 / Java 17）
 ├── edushare-admin-server/         # B 端管理后端（Spring Boot 3.2.5 / Java 17）
 ├── edushare-web/                  # 用户端 Web（Vue 3 + Vite + Element Plus）
 ├── edushare-admin/                # 管理端 Web（Vue 3 + Vite + Element Plus）
 ├── EduShareNext/                  # Android 客户端（Kotlin + Compose，多模块 Gradle 工程）
-├── sql/                           # 建表脚本（schema.sql）与幂等迁移脚本（db-migration-*.sql）
-├── verify/                        # 后端接口自动化验证脚本（t01 ~ t22）
-├── deploy/                        # 部署说明（DEPLOY.md）
+├── sql/                           # 建表脚本
 └── EduShare_App_Logo/             # App Logo / 启动图标等品牌资源
 ```
 
@@ -142,13 +136,6 @@ webBaseUrl=https://www.example.com
 
 完整接口清单见 `docs/API_CONTRACT.md` 或运行服务后访问 `/swagger-ui.html`。
 
-## 数据库与迁移
-
-- `sql/schema.sql`：全新库完整建表脚本（含 v25 新增的 `app_release`、`app_landing_config`）。
-- `sql/db-migration-v6-*.sql` ～ `sql/db-migration-v25-*.sql`：增量迁移脚本（幂等写法，兼容旧库）。
-- `sql/seed-realistic-data.sql`、`sql/seed-campus-posts.sql` 等：可选的演示数据（幂等追加，不覆盖现有数据）。
-- **不要**在已有数据的库执行 `sql/reset-all-data.sql`。
-
 ## 接口验证脚本
 
 `verify/` 下提供 t01～t22 的接口自动化脚本（PowerShell / Bash），默认指向 `http://localhost:8080`，可传入自定义 BaseUrl：
@@ -173,14 +160,6 @@ bash verify/t02_course_test.sh http://localhost:8080
 ## 文档
 
 - [CHANGELOG.md](CHANGELOG.md) — 更新日志（v2.0.0 / v1.0.0）
-- [docs/API_CONTRACT.md](docs/API_CONTRACT.md) — API 契约
-- [docs/AI_CONFIG.md](docs/AI_CONFIG.md) — AI 配置与提示词说明
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — 部署文档
-- [docs/LEARNINGPASS_WEBVIEW.md](docs/LEARNINGPASS_WEBVIEW.md) — 学习通导入说明
-- [docs/STORAGE_MODULE.md](docs/STORAGE_MODULE.md) — 对象存储说明
-- [docs/OCR_MODULE.md](docs/OCR_MODULE.md) — OCR 模块说明
-- [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) — 开发进度记录
-- [deploy/DEPLOY.md](deploy/DEPLOY.md) — 服务器部署手册
 
 ---
 

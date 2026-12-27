@@ -17,6 +17,8 @@ import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.http.client.MultipartBodyBuilder;
 
+import java.time.Duration;
+
 /**
  * 管理端文件上传代理：管理端 /api 只代理到 B 端 8081，而存储上传接口在 C 端 8080。
  * 本接口接收文件后用 WebClient 转发到 C 端 storage/upload，并把访问 URL 返回给管理端。
@@ -37,6 +39,7 @@ public class UploadProxyController {
     public Result<String> upload(@RequestParam("file") MultipartFile file,
                                  @RequestParam(value = "bizType", defaultValue = "other") String bizType,
                                  @RequestParam(value = "objectKeyOnly", defaultValue = "false") boolean objectKeyOnly,
+                                 @RequestParam(value = "fileName", required = false) String fileName,
                                  @RequestHeader("Authorization") String authorization) {
         if (file == null || file.isEmpty()) throw new BizException(ErrorCode.BAD_REQUEST, "文件不能为空");
         try {
@@ -45,6 +48,8 @@ public class UploadProxyController {
                 @Override public String getFilename() { return file.getOriginalFilename() == null ? "file" : file.getOriginalFilename(); }
             });
             builder.part("bizType", bizType);
+            // 自定义文件名（如 APK 安装包名）透传给 C 端存储，未传则按原文件名/uuid 处理
+            if (fileName != null && !fileName.isBlank()) builder.part("fileName", fileName);
             MultiValueMap<String, HttpEntity<?>> body = builder.build();
 
             // 透传管理端 token 给 C 端（两端 JWT 密钥相同）；不手动设 contentType，由 BodyInserters 生成带 boundary 的 multipart
@@ -55,7 +60,7 @@ public class UploadProxyController {
                     .body(BodyInserters.fromMultipartData(body))
                     .retrieve()
                     .bodyToMono(String.class)
-                    .block();
+                    .block(Duration.ofSeconds(200));
             if (resp == null) throw new BizException(ErrorCode.INTERNAL_ERROR, "上传服务无响应");
             JsonNode root = objectMapper.readTree(resp);
             int code = root.path("code").asInt();
@@ -74,7 +79,7 @@ public class UploadProxyController {
                             .queryParam("expireSeconds", 30L * 24 * 3600)
                             .build())
                     .header("Authorization", authorization)
-                    .retrieve().bodyToMono(String.class).block();
+                    .retrieve().bodyToMono(String.class).block(Duration.ofSeconds(30));
             if (longLived != null) {
                 JsonNode resignRoot = objectMapper.readTree(longLived);
                 if (resignRoot.path("code").asInt() == 200) {
@@ -86,8 +91,23 @@ public class UploadProxyController {
         } catch (BizException e) {
             throw e;
         } catch (Exception e) {
-            throw new BizException(ErrorCode.INTERNAL_ERROR, "上传失败：" + e.getMessage());
+            if (isInterrupted(e)) {
+                Thread.currentThread().interrupt();
+                throw new BizException(ErrorCode.INTERNAL_ERROR, "上传被中断，请重试");
+            }
+            String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            throw new BizException(ErrorCode.INTERNAL_ERROR, "上传失败：" + msg);
         }
+    }
+
+    /** Reactor block() 会把 InterruptedException 包在 ReactiveException 中，需要沿 cause 链识别 */
+    private boolean isInterrupted(Throwable error) {
+        Throwable current = error;
+        while (current != null) {
+            if (current instanceof InterruptedException) return true;
+            current = current.getCause();
+        }
+        return Thread.currentThread().isInterrupted();
     }
 
     @Operation(summary = "按 objectKey 换取可预览的签名 URL（管理端广告封面编辑预览）")
@@ -102,7 +122,7 @@ public class UploadProxyController {
                             .queryParam("expireSeconds", 30L * 24 * 3600)
                             .build())
                     .header("Authorization", authorization)
-                    .retrieve().bodyToMono(String.class).block();
+                    .retrieve().bodyToMono(String.class).block(Duration.ofSeconds(30));
             if (resp == null) throw new BizException(ErrorCode.INTERNAL_ERROR, "换签服务无响应");
             JsonNode root = objectMapper.readTree(resp);
             if (root.path("code").asInt() != 200) {
@@ -112,7 +132,8 @@ public class UploadProxyController {
         } catch (BizException e) {
             throw e;
         } catch (Exception e) {
-            throw new BizException(ErrorCode.INTERNAL_ERROR, "换签失败：" + e.getMessage());
+            String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            throw new BizException(ErrorCode.INTERNAL_ERROR, "换签失败：" + msg);
         }
     }
 }
