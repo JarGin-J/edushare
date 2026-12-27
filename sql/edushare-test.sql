@@ -11,7 +11,7 @@
  Target Server Version : 80030 (8.0.30-cynos-3.1.19.002)
  File Encoding         : 65001
 
- Date: 26/12/2026 21:19:58
+ Date: 27/12/2026 15:19:37
 */
 
 SET NAMES utf8mb4;
@@ -35,7 +35,7 @@ CREATE TABLE `ai_analysis_task`  (
   UNIQUE INDEX `uk_task_key`(`task_key` ASC) USING BTREE,
   INDEX `idx_task_status`(`status` ASC) USING BTREE,
   INDEX `idx_task_note_version`(`note_id` ASC, `note_version` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 分析异步任务表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 5 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 分析异步任务表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for ai_api_key
@@ -66,7 +66,7 @@ CREATE TABLE `ai_chat_message`  (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_chat_msg_session`(`session_id` ASC, `created_at` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 37 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 对话记录' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 47 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 对话记录' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for ai_chat_session
@@ -82,7 +82,7 @@ CREATE TABLE `ai_chat_session`  (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_chat_session_user`(`user_id` ASC, `updated_at` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 6 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 学习对话会话' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 8 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 学习对话会话' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for ai_content_record
@@ -98,7 +98,7 @@ CREATE TABLE `ai_content_record`  (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '生成时间',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_user_scene`(`user_id` ASC, `scene` ASC, `created_at` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 22 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI生成内容用户维度记录表（按用户归纳展示）' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 29 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI生成内容用户维度记录表（按用户归纳展示）' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for ai_course_insight
@@ -173,7 +173,7 @@ CREATE TABLE `ai_note_evaluation`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_eval_note`(`note_id` ASC, `note_version` ASC) USING BTREE,
   INDEX `idx_eval_status`(`status` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 笔记分析表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 5 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 笔记分析表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for app_landing_config
@@ -213,7 +213,7 @@ CREATE TABLE `app_release`  (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_app_release_code`(`version_code` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'App 版本发布与更新日志' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'App 版本发布与更新日志' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for app_splash_config
@@ -252,7 +252,7 @@ CREATE TABLE `campus_post`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_school`(`created_at` ASC, `school_id` ASC) USING BTREE,
   INDEX `idx_user`(`user_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 113 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '校园圈帖子表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 114 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '校园圈帖子表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for campus_post_comment
@@ -387,7 +387,7 @@ CREATE TABLE `edu_favorite_item`  (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_fav_item`(`favorite_id` ASC, `item_type` ASC, `item_id` ASC) USING BTREE,
   INDEX `idx_fav_item_fav`(`favorite_id` ASC, `pinned` ASC, `sort_order` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '收藏夹条目（知识内容/外部文件，含收藏夹内置顶）' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '收藏夹条目（知识内容/外部文件，含收藏夹内置顶）' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_knowledge_content
@@ -418,7 +418,7 @@ CREATE TABLE `edu_knowledge_content`  (
   INDEX `idx_kc_kp`(`knowledge_point_id` ASC) USING BTREE,
   INDEX `idx_kc_status`(`status` ASC, `audit_status` ASC) USING BTREE,
   INDEX `idx_kc_title`(`title` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '长期知识内容表（不因学期/归档/退课自动删除）' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '长期知识内容表（不因学期/归档/退课自动删除）' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_knowledge_content_version
@@ -453,7 +453,7 @@ CREATE TABLE `edu_knowledge_favorite`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_fav_user`(`user_id` ASC, `sort_order` ASC) USING BTREE,
   INDEX `idx_fav_vis`(`visibility` ASC, `user_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '知识收藏夹（合集，私有/公共共享/指定用户共享）' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '知识收藏夹（合集，私有/公共共享/指定用户共享）' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_knowledge_point
@@ -470,7 +470,7 @@ CREATE TABLE `edu_knowledge_point`  (
   INDEX `idx_kp_course`(`course_id` ASC) USING BTREE,
   INDEX `idx_kp_parent`(`parent_id` ASC) USING BTREE,
   INDEX `idx_kp_name`(`knowledge_name` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 16 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '知识点表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 23 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '知识点表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_knowledge_relation
@@ -538,7 +538,7 @@ CREATE TABLE `edu_note`  (
   INDEX `idx_note_offering`(`offering_id` ASC, `visibility` ASC, `audit_status` ASC) USING BTREE,
   INDEX `idx_note_user`(`user_id` ASC, `deleted` ASC) USING BTREE,
   INDEX `idx_note_title`(`title` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 117 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 118 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_note_comment
@@ -555,7 +555,7 @@ CREATE TABLE `edu_note_comment`  (
   `parent_id` bigint NULL DEFAULT NULL,
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_comment_note`(`note_id` ASC, `created_at` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 14 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记评论表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 19 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记评论表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_note_favorite
@@ -570,7 +570,7 @@ CREATE TABLE `edu_note_favorite`  (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_note_favorite`(`note_id` ASC, `user_id` ASC) USING BTREE,
   INDEX `idx_favorite_user`(`user_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 13 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记收藏表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 15 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记收藏表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_note_knowledge
@@ -583,7 +583,7 @@ CREATE TABLE `edu_note_knowledge`  (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_note_kp`(`note_id` ASC, `knowledge_point_id` ASC) USING BTREE,
   INDEX `idx_note_kp_kp`(`knowledge_point_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 9 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记-知识点关联表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 16 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记-知识点关联表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_note_like
@@ -596,7 +596,7 @@ CREATE TABLE `edu_note_like`  (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_note_like`(`note_id` ASC, `user_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 28 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记点赞表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 33 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记点赞表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_note_mastery
@@ -627,7 +627,7 @@ CREATE TABLE `edu_note_version`  (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_note_version`(`note_id` ASC, `version` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 33 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记版本表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 34 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记版本表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_note_watch
@@ -641,7 +641,7 @@ CREATE TABLE `edu_note_watch`  (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_note_user`(`note_id` ASC, `user_id` ASC) USING BTREE,
   INDEX `idx_user`(`user_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记插眼（评论订阅）表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '笔记插眼（评论订阅）表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_notification
@@ -660,7 +660,7 @@ CREATE TABLE `edu_notification`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_user_read`(`user_id` ASC, `is_read` ASC) USING BTREE,
   INDEX `idx_created`(`created_at` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 231 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '站内消息表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 297 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '站内消息表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_school
@@ -709,7 +709,7 @@ CREATE TABLE `edu_user_behavior`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_behavior_user`(`user_id` ASC, `behavior_type` ASC, `created_at` ASC) USING BTREE,
   INDEX `idx_behavior_target`(`target_type` ASC, `target_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 149 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户学习行为记录' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 177 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户学习行为记录' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for edu_user_follow
@@ -723,7 +723,7 @@ CREATE TABLE `edu_user_follow`  (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_user_target`(`user_id` ASC, `target_user_id` ASC) USING BTREE,
   INDEX `idx_target`(`target_user_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 5 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户关注关系表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 6 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户关注关系表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for storage_object
@@ -746,7 +746,7 @@ CREATE TABLE `storage_object`  (
   INDEX `idx_storage_uploader`(`uploader_id` ASC, `deleted` ASC) USING BTREE,
   INDEX `idx_storage_key`(`object_key` ASC) USING BTREE,
   INDEX `idx_storage_biz`(`biz_type` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '通用对象存储记录表（本地/COS，链接入库）' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 25 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '通用对象存储记录表（本地/COS，链接入库）' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for sys_advertisement
@@ -789,7 +789,7 @@ CREATE TABLE `sys_audit_record`  (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_audit_biz`(`biz_type` ASC, `biz_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '合规审计记录表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '合规审计记录表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for sys_file
@@ -825,7 +825,7 @@ CREATE TABLE `sys_operation_log`  (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_log_user`(`user_id` ASC, `created_at` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 118 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '操作日志表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 155 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '操作日志表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for sys_sync_task

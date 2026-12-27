@@ -22,7 +22,7 @@ import java.util.Map;
  * 腾讯云 COS 对象存储实现（profile=cos 激活）。
  * 用 COS V5 签名 + WebClient 调 REST API，不依赖官方 SDK。
  * 密钥只在服务端，通过环境变量注入；未配置密钥时可用()=false，不阻断启动。
- * 默认通过自定义访问域名（endpoint-suffix，如 https://cos.jargin.icu）上传/访问；
+ * 默认通过自定义访问域名（endpoint-suffix，如 https://cos.example.com）上传/访问；
  * 上传时如自定义域名网络异常/超时，会自动回退到 COS 默认源站域名重试（对象仍在同一存储桶）。
  */
 @Slf4j

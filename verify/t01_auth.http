@@ -1,0 +1,57 @@
+### T01 认证接口验证 — 覆盖注册 / 登录 / 当前用户 / 异常用例
+> 依次执行；`@token` 由登录响应自动提取，后续请求会带上。
+
+### 1. 注册（新用户）
+POST http://localhost:8080/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "username": "testuser001",
+  "password": "testpass123",
+  "nickname": "测试用户"
+}
+
+> 预期：code=200。重复执行应返回 1001（用户名已存在）。
+
+### 2. 登录（取 token）
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "testuser001",
+  "password": "testpass123"
+}
+
+> 预期：code=200，data 含 token / userId / username / nickname。
+> 下面这行把 token 存入变量，供后续请求使用：
+> client.global.set("token", response.body.data.token);
+
+{% client.global.set("token", response.body.data.token); %}
+
+### 3. 当前用户信息（需 token）
+GET http://localhost:8080/api/v1/users/me
+Authorization: Bearer {{token}}
+
+> 预期：code=200，data 含 id / username / nickname，不含密码。
+
+### 4. 异常：错误密码登录
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "testuser001",
+  "password": "wrongpassword"
+}
+
+> 预期：code=1002（登录失败）。
+
+### 5. 异常：重复注册
+POST http://localhost:8080/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "username": "testuser001",
+  "password": "testpass123"
+}
+
+> 预期：code=1001（用户名已存在）。
