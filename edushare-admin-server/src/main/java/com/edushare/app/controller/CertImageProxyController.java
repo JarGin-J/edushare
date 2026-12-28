@@ -21,7 +21,7 @@ import java.net.URL;
 @RequestMapping("/api/v1/admin/cert-image")
 public class CertImageProxyController {
 
-    @Value("${edushare.core.base-url:http://server.example.com:8080}")
+    @Value("${edushare.core.base-url:https://api.example.com}")
     private String coreBaseUrl;
 
     @Operation(summary = "读取学信网截图（匿名只读）")

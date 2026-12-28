@@ -29,13 +29,12 @@ import java.util.Map;
 @Component("cosObjectStorage")
 public class CosObjectStorage implements ObjectStorage {
 
-    /** 单次请求等待上限（含 50MB 上传），超时后回退/报错而不是无限阻塞 */
-    private static final Duration BLOCK_TIMEOUT = Duration.ofSeconds(120);
+    /** 短请求（HEAD/DELETE）等待上限 */
     private static final Duration SHORT_TIMEOUT = Duration.ofSeconds(30);
-    /** 连接超时（毫秒）：自定义域名不可达时尽快回退到 COS 默认源站域名 */
+    /** 连接超时（毫秒） */
     private static final int CONNECT_TIMEOUT_MILLIS = 10_000;
-    /** 自定义域名上传单次等待上限；超时后立即回退默认源站域名（默认域名上传最多再等 BLOCK_TIMEOUT） */
-    private static final Duration PRIMARY_PUT_TIMEOUT = Duration.ofSeconds(45);
+    /** 单次 PUT 等待上限：实测服务器到 COS 出口约 132KB/s，50MB 需约 390s，留足余量 */
+    private static final Duration PUT_TIMEOUT = Duration.ofSeconds(480);
 
     private final StorageProperties props;
     private final CosSigner signer;
@@ -46,7 +45,8 @@ public class CosObjectStorage implements ObjectStorage {
         this.signer = signer;
         HttpClient httpClient = HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, CONNECT_TIMEOUT_MILLIS)
-                .responseTimeout(BLOCK_TIMEOUT);
+                // 出口带宽受限时 50MB 上传可能超过 390s，HTTP 响应超时留 60s 余量
+                .responseTimeout(PUT_TIMEOUT.plusSeconds(60));
         this.webClient = WebClient.builder()
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
                 .build();
@@ -95,27 +95,29 @@ public class CosObjectStorage implements ObjectStorage {
         String primaryHost = host();
         String fallbackHost = defaultHost();
         try {
-            putToHost(primaryHost, key, bytes, contentType, PRIMARY_PUT_TIMEOUT);
+            putToHost(primaryHost, key, bytes, contentType, PUT_TIMEOUT);
         } catch (Exception e) {
             if (isInterrupted(e)) {
                 Thread.currentThread().interrupt();
                 log.error("上传 COS 被中断，key={}", key, e);
                 throw new BizException(ErrorCode.STORAGE_UPLOAD_FAILED, "文件上传被中断，请重试");
             }
-            if (primaryHost.equals(fallbackHost)) {
-                throw e;
-            }
-            log.warn("上传 COS 失败，回退 COS 默认源站域名重试，primary={} fallback={} key={} err={}",
-                    primaryHost, fallbackHost, key, e.getMessage());
-            try {
-                putToHost(fallbackHost, key, bytes, contentType, BLOCK_TIMEOUT);
-            } catch (Exception fe) {
-                if (isInterrupted(fe)) {
-                    Thread.currentThread().interrupt();
-                    throw new BizException(ErrorCode.STORAGE_UPLOAD_FAILED, "文件上传被中断，请重试");
+            // 自定义域名与默认源站通常解析到同一组 COS IP，读取/写入超时回退只会翻倍耗时；
+            // 仅在连接阶段失败（不可达/拒绝）时回退默认源站域名。
+            if (isConnectionFailure(e) && !primaryHost.equals(fallbackHost)) {
+                log.warn("连接自定义域名失败，回退 COS 默认源站域名重试，primary={} fallback={} key={} err={}",
+                        primaryHost, fallbackHost, key, e.getMessage());
+                try {
+                    putToHost(fallbackHost, key, bytes, contentType, PUT_TIMEOUT);
+                } catch (Exception fe) {
+                    if (isInterrupted(fe)) {
+                        Thread.currentThread().interrupt();
+                        throw new BizException(ErrorCode.STORAGE_UPLOAD_FAILED, "文件上传被中断，请重试");
+                    }
+                    throw translateUploadFailure(fe);
                 }
-                throw fe;
             }
+            throw translateUploadFailure(e);
         }
         return publicUrl(key);
     }
@@ -131,6 +133,37 @@ public class CosObjectStorage implements ObjectStorage {
                 .retrieve()
                 .bodyToMono(Void.class)
                 .block(timeout);
+    }
+
+    /** 仅连接阶段失败才值得回退默认源站域名；读取/写入超时回退无收益 */
+    private boolean isConnectionFailure(Throwable error) {
+        Throwable current = error;
+        while (current != null) {
+            if (current instanceof java.net.ConnectException
+                    || current instanceof java.net.UnknownHostException
+                    || current instanceof io.netty.channel.ConnectTimeoutException) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+
+    /** 输出带宽受限导致的超时给出可读提示，其余异常原样抛出由 StorageService 包装 */
+    private Exception translateUploadFailure(Exception e) {
+        Throwable current = e;
+        while (current != null) {
+            String msg = current.getMessage();
+            if (current instanceof java.util.concurrent.TimeoutException
+                    || current instanceof io.netty.handler.timeout.ReadTimeoutException
+                    || (msg != null && (msg.toLowerCase(java.util.Locale.ROOT).contains("timed out")
+                        || msg.toLowerCase(java.util.Locale.ROOT).contains("timeout")))) {
+                return new BizException(ErrorCode.STORAGE_UPLOAD_FAILED,
+                        "上传对象存储超时，请检查服务器到 COS 的出口带宽或稍后重试");
+            }
+            current = current.getCause();
+        }
+        return e;
     }
 
     /** Reactor block() 会把 InterruptedException 包在 ReactiveException 中，需要沿 cause 链识别 */
@@ -153,7 +186,7 @@ public class CosObjectStorage implements ObjectStorage {
                 .header(HttpHeaders.AUTHORIZATION, auth)
                 .retrieve()
                 .bodyToMono(byte[].class)
-                .block(BLOCK_TIMEOUT);
+                .block(PUT_TIMEOUT);
     }
 
     @Override

@@ -92,7 +92,7 @@ public class AdminController {
     private final ObjectMapper objectMapper;
 
     /** C 端核心服务地址：代理 C 端 AI env 配置读写。 */
-    @Value("${edushare.core.base-url:http://127.0.0.1:8080}")
+    @Value("${edushare.core.base-url:https://api.example.com}")
     private String coreBaseUrl;
 
     /** AI 提供者可能未配置/不可用；允许为 null，以便预审核接口退化为 MANUAL_REVIEW。 */
@@ -686,7 +686,7 @@ public class AdminController {
     public Result<java.util.Map<String, Object>> coreAiEnv(@RequestHeader("Authorization") String authorization) {
         requireAdmin();
         try {
-            String resp = WebClient.create(coreBaseUrl).get()
+            String resp = WebClient.builder().baseUrl(coreBaseUrl).build().get()
                     .uri("/api/v1/ai/env")
                     .header("Authorization", authorization)
                     .retrieve().bodyToMono(String.class).block();
@@ -711,7 +711,7 @@ public class AdminController {
             @RequestHeader("Authorization") String authorization) {
         requireAdmin();
         try {
-            String resp = WebClient.create(coreBaseUrl).put()
+            String resp = WebClient.builder().baseUrl(coreBaseUrl).build().put()
                     .uri("/api/v1/ai/env")
                     .header("Authorization", authorization)
                     .bodyValue(body)

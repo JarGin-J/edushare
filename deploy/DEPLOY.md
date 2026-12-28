@@ -40,7 +40,7 @@ cd edushare-admin && npm i && npm run build   # 产物 dist/
 ## Docker 运行（1panel 建 4 个容器）
 后端镜像用 eclipse-temurin:17-jre；web 用 nginx:alpine 挂载 dist 到 /usr/share/nginx/html。
 - 后端容器需设置环境变量（见下），并把 8080/8081 映射到宿主机同名端口。
-- B 端容器需能访问 C 端：CORE_BASE_URL 默认 http://server.example.com:8080。
+- B 端容器需能访问 C 端：CORE_BASE_URL 默认 https://api.example.com（容器与宿主机均可访问该 HTTPS 反代，避免 localhost/::1 或 IP 直连失败）。
 
 ## 环境变量（两个后端共用，务必显式设置覆盖默认值）
 DB_HOST / DB_PORT / DB_USER / DB_PASSWORD：MySQL（现默认指向腾讯云 db.example.com:23946）。
@@ -78,6 +78,15 @@ B 端也支持读取自己的 env 文件：把宿主机 env 文件挂载到 B �
 - COS 上传/读取/删除与签名 URL 默认使用自定义源站域名 `https://cos.example.com`（CNAME 指向 `CHANGE_ME_COS_BUCKET.cos.ap-chengdu.myqcloud.com`）；由 `edushare.storage.cos.public-base-url` 与 `edushare.storage.cos.endpoint-suffix` 默认值提供，可用环境变量 `COS_PUBLIC_BASE_URL` / `COS_ENDPOINT_SUFFIX` 覆盖。网站端使用 `fetch` 下载附件时，请在 COS 控制台为该自定义域名配置 CORS 允许前端来源。
 - 管理端上传 APK 时可填写自定义文件名（admin upload 新增可选表单字段 `fileName`，经 B 端 `/api/v1/admin/upload` 透传到 C 端 `/api/v1/storage/upload`）：对象 key 形如 `apk/yyyy/MM/文件名.apk`，后端会清洗非法字符、强制扩展名与上传文件一致、无后缀时自动补全；不填写仍使用 uuid 文件名。
 
+## APK 上传与 Nginx 大文件限制
+
+- 管理端「App 宣传与版本」上传 APK 的链路：`edushare-admin` → B 端 `POST /api/v1/admin/upload`（50MB / 60MB multipart）→ C 端 `POST /api/v1/storage/upload`（50MB / 60MB multipart）→ COS 自定义域名 `https://cos.example.com`。
+- 管理端 Web 若由 Nginx 反代到 8081，**必须在对应 server/location 配置 `client_max_body_size 60m;`**（默认 1m 会直接返回 413，前端只提示「上传失败」）；修改后 `nginx -s reload`。
+- 实测通过自定义域名上传 COS：2MB 约 3.6s、12MB 约 21s、32MB 约 56s，50MB 约 90s；因此 C 端 COS 主域名上传超时 120s、失败回退默认源站域名 180s，B 端代理上传等待 300s。
+- 若仍失败，先打开浏览器 F12 Network 查看 `/admin/upload` 的 HTTP 状态与响应 message，再查 B 端与 C 端日志中的 `上传 COS 失败` / `上传对象失败`。
+
+- 实测服务器到腾讯云 COS 出口带宽约 132 KB/s（10MB APK 直连 C 端 8080 耗时 75.7s，26MB 真实 APK 成功落库；49MB 按此速率约需 370s）。因此 C 端 COS PUT 等待上限设为 480s、HttpClient 响应超时 540s，B 端代理等待 480s；仅连接失败才回退 COS 默认源站域名（自定义域名与默认源站同解析到一组 COS IP，读取/写入超时回退无收益）。
+- 若需稳定上传接近 50MB 的 APK，建议先排查服务器到 COS 出口链路/联系云厂商核查限速，或改用分片上传；仅放宽超时会显著延长用户等待，不解决带宽瓶颈。Nginx 管理端反代同样需 `proxy_read_timeout 540s;`。
 ## 健康检查
 - C 端：http://server.example.com:8080/v3/api-docs
 - B 端：http://server.example.com:8081/v3/api-docs

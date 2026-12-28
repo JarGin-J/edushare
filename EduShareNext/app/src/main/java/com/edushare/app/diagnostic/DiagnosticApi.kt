@@ -151,6 +151,9 @@ interface DiagnosticApi {
     @GET("knowledge/points/1/related")
     suspend fun knowledgeRelated(): Response<ResponseBody>
 
+    @GET("admin/upload/resign")
+    suspend fun adminUploadResignProbe(@retrofit2.http.Query("key") key: String = "apk/probe.apk"): Response<ResponseBody>
+
     @GET("admin/certification/pending-details")
     suspend fun adminCertificationPendingDetailsProbe(): Response<ResponseBody>
 

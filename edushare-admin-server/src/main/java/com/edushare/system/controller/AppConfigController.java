@@ -32,7 +32,7 @@ public class AppConfigController {
 
     private static final String KEY_SPLASH = "splash_image";
     private final ObjectMapper objectMapper = new ObjectMapper();
-    @Value("${edushare.core.base-url:http://127.0.0.1:8080}")
+    @Value("${edushare.core.base-url:https://api.example.com}")
     private String coreBaseUrl;
     private final AppSplashConfigMapper configMapper;
     private final SysUserMapper userMapper;
@@ -76,8 +76,8 @@ public class AppConfigController {
         String url = config.getImageUrl();
         if (enabled && StringUtils.hasText(url)) {
             try {
-                String resp = WebClient.create().get()
-                        .uri(coreBaseUrl + "/api/v1/app-config/splash")
+                String resp = WebClient.builder().baseUrl(coreBaseUrl).build().get()
+                        .uri("/api/v1/app-config/splash")
                         .retrieve().bodyToMono(String.class).block();
                 if (resp != null) {
                     String fresh = objectMapper.readTree(resp).path("data").path("imageUrl").asText(null);

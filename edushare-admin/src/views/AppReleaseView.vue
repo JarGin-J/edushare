@@ -276,9 +276,15 @@ function onApkUploadSuccess (res) {
     ElMessage.success('APK 已上传，下载地址已自动填入')
   } catch (e) { ElMessage.error(e.message || 'APK 上传失败') }
 }
-function onApkUploadError () {
+function onApkUploadError (err) {
   uploadingApk.value = false
-  ElMessage.error('APK 上传失败（请确认文件不超过 50MB 且为 .apk）')
+  const raw = err?.response?.data
+  const msg = (raw && typeof raw === 'object' && raw.message) || err?.message || ''
+  if (err?.response?.status === 413 || /50MB|too large|Maximum upload size/i.test(msg)) {
+    ElMessage.error('APK 上传失败：文件超过 50MB 或 Nginx 未放开 client_max_body_size（需 ≥60m）')
+  } else {
+    ElMessage.error('APK 上传失败：' + (msg || '服务端无响应，请查看 C 端日志'))
+  }
 }
 function formatSize (bytes) {
   if (!bytes) return ''

@@ -351,7 +351,8 @@ class DiagnosticViewModel @Inject constructor(
             Check("管理端待审核学校认证明细", "GET admin/certification/pending-details") { api.adminCertificationPendingDetailsProbe() },
             Check("认证学校列表", "GET certification/schools") { api.certSchools() },
             Check("个人统计(排除默认收藏夹)", "GET statistics/personal") { api.personalStatsProbe() },
-            Check("收藏夹列表(isDefault)", "GET favorites") { api.favorites() }
+            Check("收藏夹列表(isDefault)", "GET favorites") { api.favorites() },
+            Check("管理端上传代理联通", "GET admin/upload/resign") { api.adminUploadResignProbe() }
         ))
     )
 

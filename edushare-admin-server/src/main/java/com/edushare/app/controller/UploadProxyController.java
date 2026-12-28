@@ -30,9 +30,24 @@ import java.time.Duration;
 public class UploadProxyController {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-
-    @Value("${edushare.core.base-url:http://127.0.0.1:8080}")
+    @Value("${edushare.core.base-url:https://api.example.com}")
     private String coreBaseUrl;
+
+    /** 代理大文件上传的 WebClient：30s 连接超时、300s 响应超时，构造时显式绑定 CORE_BASE_URL */
+    private WebClient uploadWebClient;
+
+    @jakarta.annotation.PostConstruct
+    private void initWebClient() {
+        String root = (coreBaseUrl == null || coreBaseUrl.isBlank())
+                ? "https://api.example.com" : coreBaseUrl.trim().replaceAll("/+$", "");
+        this.uploadWebClient = WebClient.builder()
+                .baseUrl(root)
+                .clientConnector(new org.springframework.http.client.reactive.ReactorClientHttpConnector(
+                        reactor.netty.http.client.HttpClient.create()
+                                .option(io.netty.channel.ChannelOption.CONNECT_TIMEOUT_MILLIS, 30_000)
+                                .responseTimeout(Duration.ofSeconds(480))))
+                .build();
+    }
 
     @Operation(summary = "上传文件（转发到 C 端存储），返回访问 URL")
     @PostMapping
@@ -53,14 +68,14 @@ public class UploadProxyController {
             MultiValueMap<String, HttpEntity<?>> body = builder.build();
 
             // 透传管理端 token 给 C 端（两端 JWT 密钥相同）；不手动设 contentType，由 BodyInserters 生成带 boundary 的 multipart
-            String resp = WebClient.create()
+            String resp = uploadWebClient
                     .post()
-                    .uri(coreBaseUrl + "/api/v1/storage/upload")
+                    .uri("/api/v1/storage/upload")
                     .header("Authorization", authorization)
                     .body(BodyInserters.fromMultipartData(body))
                     .retrieve()
                     .bodyToMono(String.class)
-                    .block(Duration.ofSeconds(200));
+                    .block(Duration.ofSeconds(480));
             if (resp == null) throw new BizException(ErrorCode.INTERNAL_ERROR, "上传服务无响应");
             JsonNode root = objectMapper.readTree(resp);
             int code = root.path("code").asInt();
@@ -73,7 +88,7 @@ public class UploadProxyController {
             }
             if (url == null || url.isBlank()) throw new BizException(ErrorCode.INTERNAL_ERROR, "上传返回无地址");
             // 私有桶默认 1 小时签名会过期；重签为 30 天有效 URL 后再交给管理端保存
-            String longLived = WebClient.create(coreBaseUrl).get()
+            String longLived = uploadWebClient.get()
                     .uri(uriBuilder -> uriBuilder.path("/api/v1/storage/resign")
                             .queryParam("url", url)
                             .queryParam("expireSeconds", 30L * 24 * 3600)
@@ -90,6 +105,20 @@ public class UploadProxyController {
             return Result.ok(url);
         } catch (BizException e) {
             throw e;
+        } catch (org.springframework.web.reactive.function.client.WebClientResponseException e) {
+            String body = e.getResponseBodyAsString();
+            String detail = body;
+            try {
+                JsonNode node = objectMapper.readTree(body);
+                String msg = node.path("message").asText(null);
+                if (msg != null && !msg.isBlank()) detail = msg;
+            } catch (Exception ignored) {
+                // 非 JSON 响应（如 Nginx 413 页面）直接使用原始响应片段
+            }
+            if (detail != null && detail.length() > 300) detail = detail.substring(0, 300);
+            throw new BizException(ErrorCode.INTERNAL_ERROR,
+                    "上传失败（C 端 HTTP " + e.getStatusCode().value() + "）："
+                            + (detail == null || detail.isBlank() ? e.getStatusText() : detail));
         } catch (Exception e) {
             if (isInterrupted(e)) {
                 Thread.currentThread().interrupt();
@@ -116,7 +145,7 @@ public class UploadProxyController {
                                  @RequestHeader("Authorization") String authorization) {
         if (key == null || key.isBlank()) throw new BizException(ErrorCode.BAD_REQUEST, "key 不能为空");
         try {
-            String resp = WebClient.create(coreBaseUrl).get()
+            String resp = uploadWebClient.get()
                     .uri(uriBuilder -> uriBuilder.path("/api/v1/storage/resign")
                             .queryParam("url", key)
                             .queryParam("expireSeconds", 30L * 24 * 3600)
@@ -131,6 +160,20 @@ public class UploadProxyController {
             return Result.ok(root.path("data").asText(null));
         } catch (BizException e) {
             throw e;
+        } catch (org.springframework.web.reactive.function.client.WebClientResponseException e) {
+            String body = e.getResponseBodyAsString();
+            String detail = body;
+            try {
+                JsonNode node = objectMapper.readTree(body);
+                String msg = node.path("message").asText(null);
+                if (msg != null && !msg.isBlank()) detail = msg;
+            } catch (Exception ignored) {
+                // 非 JSON 响应（如 Nginx 413 页面）直接使用原始响应片段
+            }
+            if (detail != null && detail.length() > 300) detail = detail.substring(0, 300);
+            throw new BizException(ErrorCode.INTERNAL_ERROR,
+                    "上传失败（C 端 HTTP " + e.getStatusCode().value() + "）："
+                            + (detail == null || detail.isBlank() ? e.getStatusText() : detail));
         } catch (Exception e) {
             String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             throw new BizException(ErrorCode.INTERNAL_ERROR, "换签失败：" + msg);
