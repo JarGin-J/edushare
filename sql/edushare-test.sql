@@ -4,7 +4,7 @@
  Source Server         : 腾讯云
  Source Server Type    : MySQL
  Source Server Version : 80030 (8.0.30-cynos-3.1.19.002)
- Source Host           : gz-cynosdbmysql-grp-rga267pt.sql.tencentcdb.com:23946
+ Source Host           : db.example.com:23946
  Source Schema         : edushare-test
 
  Target Server Type    : MySQL

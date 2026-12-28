@@ -115,7 +115,7 @@ class ProfileViewModel @Inject constructor(
                 )
             } else {
                 // 回退：本地列表统计（统计接口不可用时仍展示真实数量）
-                val favs = favoriteRepository.listFavorites().getOrNull()?.size ?: 0
+                val favs = favoriteRepository.listFavorites().getOrNull()?.count { it.isDefault != 1 } ?: 0
                 val courses = courseRepository.refreshCourses().getOrNull()?.count { it.joined } ?: 0
                 val likedCount = noteRepository.refreshNotes(null, null, forceRefresh = true, likedOnly = true)
                     .getOrNull()?.size ?: myNotes.count { it.liked }

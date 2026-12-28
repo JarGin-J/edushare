@@ -78,18 +78,8 @@ fun ContentViewerScreen(
     onBack: () -> Unit,
     onNavigate: (String) -> Unit,
     initialDarkMode: Boolean = false,
-    clipboardRoute: String? = null,
     viewModel: ContentViewerViewModel = hiltViewModel()
 ) {
-    // 剪贴板识别到分享口令：在当前详情页直接加载对应内容（无需返回再点）
-    LaunchedEffect(clipboardRoute) {
-        if (clipboardRoute.isNullOrBlank()) return@LaunchedEffect
-        val m = Regex("edushare://share/(NOTE|CAMPUS_POST|CAMPUS)/(\\d+)", RegexOption.IGNORE_CASE).find(clipboardRoute)
-        if (m == null) return@LaunchedEffect
-        val targetId = m.groupValues[2].toLongOrNull() ?: return@LaunchedEffect
-        val targetType = if (m.groupValues[1].uppercase() == "NOTE") "note" else "campus"
-        if (targetType != type || targetId != id) onNavigate(Routes.contentViewer(targetType, targetId))
-    }
     // 进入页面时明暗跟随全局主题；之后用户在「更多」菜单里切换由 state.darkMode 自身维护
     LaunchedEffect(Unit) { viewModel.initDarkMode(initialDarkMode) }
     LaunchedEffect(type, id) { viewModel.load(type, id) }

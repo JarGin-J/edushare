@@ -1,6 +1,7 @@
 package com.edushare.system.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.edushare.common.exception.BizException;
 import com.edushare.common.exception.ErrorCode;
 import com.edushare.ocr.dto.OcrRequest;
@@ -211,10 +212,25 @@ public class CertificationServiceImpl implements CertificationService {
         // 其余情况：人工审核 + 「正在审核中」通知
         user.setCertStatus(ST_PENDING);
         userMapper.updateById(user);
-        verifyRequestMapper.update(new EduSchoolVerifyRequest(), new LambdaQueryWrapper<EduSchoolVerifyRequest>()
+        // 用户重新提交认证时，关闭此前未处理的新学校人工核验申请，避免管理端审核旧请求；
+        // 使用 LambdaUpdateWrapper 显式 set，避免空实体生成非法的 UPDATE ... WHERE 语句。
+        verifyRequestMapper.update(null, new LambdaUpdateWrapper<EduSchoolVerifyRequest>()
                 .eq(EduSchoolVerifyRequest::getUserId, userId)
-                .eq(EduSchoolVerifyRequest::getStatus, "PENDING")
-                .last("LIMIT 1"));
+                .eq(EduSchoolVerifyRequest::getStatus, ST_PENDING)
+                .set(EduSchoolVerifyRequest::getStatus, ST_REJECTED)
+                .set(EduSchoolVerifyRequest::getReason, "用户已重新提交认证")
+                .set(EduSchoolVerifyRequest::getAuditedAt, LocalDateTime.now()));
+        // 同步落一条待人工审核的认证申请，使管理端「学校认证人工复核」与「用户学校认证审核」
+        // 两个入口看到同一条最新提交（含姓名、学校与学信网截图），避免只写 sys_user 导致审核列表缺失。
+        EduSchoolVerifyRequest pending = new EduSchoolVerifyRequest();
+        pending.setSchoolName(school.getSchoolName());
+        pending.setSchoolNameRaw(school.getSchoolName());
+        pending.setUserId(userId);
+        pending.setRealName(user.getCertRealName());
+        pending.setReportImageUrl(imageUrl);
+        pending.setStatus(ST_PENDING);
+        pending.setCreatedAt(LocalDateTime.now());
+        verifyRequestMapper.insert(pending);
         eventPublisher.publishEvent(new CertificationResultEvent(userId, ST_PENDING, null));
     }
 

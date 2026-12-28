@@ -96,7 +96,8 @@ public class StatisticsServiceImpl implements StatisticsService {
         // 不把收藏夹内条目数累加进来，也不把默认收藏夹单独算作一条“已收藏”，避免无收藏内容却显示 1。
         try {
             Long folderCount = favoriteFolderMapper.selectCount(new LambdaQueryWrapper<EduKnowledgeFavorite>()
-                    .eq(EduKnowledgeFavorite::getUserId, userId));
+                    .eq(EduKnowledgeFavorite::getUserId, userId)
+                    .and(w -> w.ne(EduKnowledgeFavorite::getIsDefault, 1).or().isNull(EduKnowledgeFavorite::getIsDefault)));
             stats.setFavoriteCount(folderCount == null ? 0 : folderCount.intValue());
         } catch (Exception e) {
             stats.setFavoriteCount(0);

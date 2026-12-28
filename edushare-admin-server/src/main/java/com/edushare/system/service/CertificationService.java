@@ -12,6 +12,8 @@ import java.util.List;
 public interface CertificationService {
     void audit(Long adminId, CertAuditRequest request);
     List<CertStatusResponse> pendingList(Long adminId);
+    /** 管理员：待审核学校认证明细（含姓名、学校、学信网截图） */
+    List<java.util.Map<String, Object>> pendingDetails(Long adminId);
     List<SchoolCandidate> schools();
     List<SchoolVerifyRequestDTO> pendingSchoolVerifies(Long adminId);
     void auditSchoolVerify(Long adminId, SchoolVerifyAuditRequest request);

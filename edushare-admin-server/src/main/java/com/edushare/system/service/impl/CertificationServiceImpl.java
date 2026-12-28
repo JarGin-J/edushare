@@ -1,6 +1,7 @@
 package com.edushare.system.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.edushare.common.exception.BizException;
 import com.edushare.common.exception.ErrorCode;
 import com.edushare.notification.push.SystemNotificationPublisher;
@@ -80,6 +81,17 @@ public class CertificationServiceImpl implements CertificationService {
         target.setCertAuditedAt(LocalDateTime.now());
         target.setCertReason("REJECTED".equals(decision) ? request.getReason() : null);
         userMapper.updateById(target);
+        // 同步关闭该用户对应的待审核认证申请，避免管理端另一审核页仍显示已处理请求。
+        try {
+            verifyRequestMapper.update(null, new LambdaUpdateWrapper<EduSchoolVerifyRequest>()
+                    .eq(EduSchoolVerifyRequest::getUserId, request.getUserId())
+                    .eq(EduSchoolVerifyRequest::getStatus, ST_PENDING)
+                    .set(EduSchoolVerifyRequest::getStatus, "APPROVED".equals(decision) ? "APPROVED" : ST_REJECTED)
+                    .set(EduSchoolVerifyRequest::getReason, "REJECTED".equals(decision) ? request.getReason() : null)
+                    .set(EduSchoolVerifyRequest::getAuditedAt, LocalDateTime.now()));
+        } catch (Exception ignored) {
+            // 新学校核验申请可能不存在，不影响认证审核主流程
+        }
         try {
             notificationPublisher.publish(target.getId(),
                     "APPROVED".equals(decision)
@@ -102,6 +114,29 @@ public class CertificationServiceImpl implements CertificationService {
         List<CertStatusResponse> result = new ArrayList<>();
         for (SysUser u : users) result.add(toStatus(u));
         return result;
+    }
+
+    @Override
+    public List<java.util.Map<String, Object>> pendingDetails(Long adminId) {
+        requireAdmin(adminId);
+        List<SysUser> users = userMapper.selectList(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getCertStatus, ST_PENDING)
+                .eq(SysUser::getDeleted, 0)
+                .orderByAsc(SysUser::getId));
+        List<java.util.Map<String, Object>> out = new java.util.ArrayList<>();
+        for (SysUser u : users) {
+            java.util.Map<String, Object> item = new java.util.HashMap<>();
+            item.put("userId", u.getId());
+            item.put("username", u.getUsername());
+            item.put("certRealName", u.getCertRealName());
+            item.put("certReportImageUrl", u.getCertReportImageUrl());
+            item.put("certSchoolId", u.getCertSchoolId());
+            EduSchool school = u.getCertSchoolId() == null ? null : schoolMapper.selectById(u.getCertSchoolId());
+            item.put("certSchoolName", school == null ? null : school.getSchoolName());
+            item.put("createdAt", u.getUpdatedAt());
+            out.add(item);
+        }
+        return out;
     }
 
     @Override
@@ -171,6 +206,31 @@ public class CertificationServiceImpl implements CertificationService {
         req.setReason("REJECTED".equals(decision) ? request.getReason() : null);
         req.setAuditedAt(LocalDateTime.now());
         verifyRequestMapper.updateById(req);
+        // 同步 sys_user 的认证状态，避免管理端从「学校认证人工复核」页签通过后用户仍停留在审核中
+        if (req.getUserId() != null) {
+            SysUser target = userMapper.selectById(req.getUserId());
+            if (target != null && ST_PENDING.equals(target.getCertStatus())) {
+                boolean approved = "APPROVED".equals(decision);
+                target.setCertStatus(approved ? ST_CERTIFIED : ST_REJECTED);
+                if (approved && target.getCertSchoolId() == null && req.getSchoolId() != null) {
+                    target.setCertSchoolId(req.getSchoolId());
+                    target.setSchoolId(req.getSchoolId());
+                }
+                target.setCertAuditedBy(adminId);
+                target.setCertAuditedAt(LocalDateTime.now());
+                target.setCertReason(approved ? null : request.getReason());
+                userMapper.updateById(target);
+                try {
+                    notificationPublisher.publish(target.getId(),
+                            approved ? "学校认证成功，已解锁校园圈与公开知识库权限"
+                                    : "学校认证未通过：" + (request.getReason() == null || request.getReason().isBlank()
+                                        ? "请重新提交学信网学籍在线验证报告" : request.getReason()),
+                            adminId, "管理员");
+                } catch (Exception ignored) {
+                    // 通知失败不影响审核主流程
+                }
+            }
+        }
     }
 
     private CertStatusResponse toStatus(SysUser u) {

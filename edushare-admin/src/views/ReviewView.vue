@@ -87,7 +87,7 @@
 <script setup>
 import { ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { api } from '../api'
+import { api, request } from '../api'
 
 const active = ref('queue')
 const queue = ref([]), notePending = ref([]), schoolVerifies = ref([]), certPending = ref([])
@@ -101,7 +101,7 @@ async function loadAll() {
       api.reviewQueue({ page: 1, size: 100 }),
       api.notes({ page: 1, size: 50, auditStatus: 'PENDING' }),
       api.pendingSchoolVerifies(),
-      request.get('/certification/pending-details')
+      api.certPendingDetails()
     ])
     queue.value = q.status === 'fulfilled' ? (pick(q.value).records || pick(q.value) || []) : []
     notePending.value = n.status === 'fulfilled' ? (pick(n.value).records || []) : []

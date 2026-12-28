@@ -229,24 +229,8 @@ fun EduShareApp(
     LaunchedEffect(Unit) {
         openShareLink.collect { route -> navController.navigate(route) }
     }
-    // App 打开后自动读取剪贴板：若含 edushare://share/ 口令或分享页链接，直接加载对应内容
-    // 仅消费一次（consumePrimaryClip），避免重复弹同一内容；无权限/无匹配时静默忽略。
-    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-    var clipboardShareText by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(isLoggedIn) {
-        if (!isLoggedIn || clipboard == null) return@LaunchedEffect
-        val clip = runCatching { clipboard.primaryClip }.getOrNull() ?: return@LaunchedEffect
-        val text = (0 until clip.itemCount).mapNotNull { clip.getItemAt(it)?.coerceToText(context)?.toString() }
-            .joinToString("\n")
-        val re = Regex("edushare://share/(NOTE|CAMPUS_POST|CAMPUS)/(\\d+)", RegexOption.IGNORE_CASE)
-        val m = re.find(text) ?: return@LaunchedEffect
-        val type = m.groupValues[1].uppercase()
-        val id = m.groupValues[2].toLongOrNull() ?: return@LaunchedEffect
-        runCatching { clipboard.setPrimaryClip(android.content.ClipData.newPlainText("", "")) }
-        clipboardShareText = m.value
-        val route = if (type == "NOTE") Routes.contentViewer("note", id) else Routes.contentViewer("campus", id)
-        navController.navigate(route)
-    }
+    // 不再自动读取剪贴板直达分享内容：避免剪贴板残留链接反复打开笔记无法退出；
+    // 分享口令仍可通过 Intent 深链或用户主动点击触发。
     // 收到实时推送 → 前台弹自定义横幅（后台由普通 Service 弹系统通知栏，二者互斥不重复）
     LaunchedEffect(Unit) {
         notificationPushBus.events.collect { push ->
@@ -482,8 +466,7 @@ fun EduShareApp(
                     type = type, id = cid,
                     onBack = { navController.popBackStack() },
                     onNavigate = { route -> navController.navigate(route) },
-                    initialDarkMode = darkTheme,
-                    clipboardRoute = clipboardShareText
+                    initialDarkMode = darkTheme
                 )
             }
             // 他人用户主页：查看其发布的笔记与公开收藏夹

@@ -333,6 +333,7 @@ public class AiChatServiceImpl implements AiChatService {
 
         // 3) 笔记正文：按上下文范围读取并拼接标题+内容，不只是一串编号
         List<EduNote> notes = new ArrayList<>();
+        java.util.Map<Long, String> noteSources = new java.util.LinkedHashMap<>();
         if ("NOTE".equals(type) && session.getContextId() != null && session.getContextId() > 0) {
             EduNote single = noteMapper.selectById(session.getContextId());
             if (canReadNote(userId, single)) {
@@ -348,42 +349,53 @@ public class AiChatServiceImpl implements AiChatService {
                     .last("LIMIT 8"));
             if (courseNotes != null) notes.addAll(courseNotes);
         } else if (userId != null) {
+            // 按「最近浏览 > 我的收藏 > 我的点赞 > 我发布的笔记」优先级注入，
+            // 避免自己发布的笔记占满上限而把浏览/收藏的笔记正文挤掉。
+            java.util.LinkedHashSet<Long> viewed = new java.util.LinkedHashSet<>();
+            java.util.LinkedHashSet<Long> favorited = new java.util.LinkedHashSet<>();
+            java.util.LinkedHashSet<Long> liked = new java.util.LinkedHashSet<>();
+            addVisibleNoteIds(viewed, userId, behaviorMapper.selectList(new LambdaQueryWrapper<EduUserBehavior>()
+                    .eq(EduUserBehavior::getUserId, userId)
+                    .eq(EduUserBehavior::getTargetType, "NOTE")
+                    .eq(EduUserBehavior::getBehaviorType, "VIEW")
+                    .orderByDesc(EduUserBehavior::getCreatedAt).last("LIMIT 8")), false, false);
+            addVisibleNoteIds(favorited, userId, noteFavoriteMapper.selectList(new LambdaQueryWrapper<EduNoteFavorite>()
+                    .eq(EduNoteFavorite::getUserId, userId).orderByDesc(EduNoteFavorite::getCreatedAt).last("LIMIT 8")), false, true);
+            addVisibleNoteIds(liked, userId, noteLikeMapper.selectList(new LambdaQueryWrapper<EduNoteLike>()
+                    .eq(EduNoteLike::getUserId, userId).orderByDesc(EduNoteLike::getCreatedAt).last("LIMIT 8")), true, false);
+            for (Long id : viewed) noteSources.put(id, "我最近浏览的笔记");
+            for (Long id : favorited) noteSources.putIfAbsent(id, "我收藏的笔记");
+            for (Long id : liked) noteSources.putIfAbsent(id, "我点赞的笔记");
             List<EduNote> mine = noteMapper.selectList(new LambdaQueryWrapper<EduNote>()
                     .eq(EduNote::getUserId, userId)
                     .eq(EduNote::getDeleted, 0)
                     .orderByDesc(EduNote::getUpdatedAt)
                     .last("LIMIT 8"));
-            if (mine != null) notes.addAll(mine);
-            java.util.LinkedHashSet<Long> ids = new java.util.LinkedHashSet<>();
-            addVisibleNoteIds(ids, userId, noteLikeMapper.selectList(new LambdaQueryWrapper<EduNoteLike>()
-                    .eq(EduNoteLike::getUserId, userId).orderByDesc(EduNoteLike::getCreatedAt).last("LIMIT 8")), true, false);
-            addVisibleNoteIds(ids, userId, noteFavoriteMapper.selectList(new LambdaQueryWrapper<EduNoteFavorite>()
-                    .eq(EduNoteFavorite::getUserId, userId).orderByDesc(EduNoteFavorite::getCreatedAt).last("LIMIT 8")), false, true);
-            addVisibleNoteIds(ids, userId, behaviorMapper.selectList(new LambdaQueryWrapper<EduUserBehavior>()
-                    .eq(EduUserBehavior::getUserId, userId)
-                    .eq(EduUserBehavior::getTargetType, "NOTE")
-                    .eq(EduUserBehavior::getBehaviorType, "VIEW")
-                    .orderByDesc(EduUserBehavior::getCreatedAt).last("LIMIT 8")), false, false);
-            for (Long id : ids) {
-                if (notes.stream().noneMatch(n -> java.util.Objects.equals(n.getId(), id))) {
-                    EduNote n = noteMapper.selectById(id);
-                    if (canReadNote(userId, n)) notes.add(n);
+            if (mine != null) {
+                for (EduNote n : mine) {
+                    if (canReadNote(userId, n)) noteSources.putIfAbsent(n.getId(), "我发布的笔记");
                 }
+            }
+            for (Long id : noteSources.keySet()) {
+                EduNote n = noteMapper.selectById(id);
+                if (canReadNote(userId, n)) notes.add(n);
             }
         }
         if (!notes.isEmpty()) {
             sections++;
-            sb.append("【笔记正文（用户可见范围）】\n");
-            int limit = "NOTE".equals(type) ? 1 : 8;
+            sb.append("【笔记正文（用户可见范围，最近浏览/收藏优先）】\n");
+            int limit = "NOTE".equals(type) ? 1 : 12;
             for (int i = 0; i < Math.min(notes.size(), limit); i++) {
                 EduNote n = notes.get(i);
+                String src = noteSources.get(n.getId());
                 sb.append("---\n笔记 #").append(n.getId()).append("《")
                   .append(n.getTitle() == null ? "(无标题)" : n.getTitle()).append("》");
+                if (src != null && !src.isBlank()) sb.append("｜来源：").append(src);
                 if (n.getTopics() != null && !n.getTopics().isEmpty()) {
                     sb.append(" 标签：").append(String.join("、", n.getTopics()));
                 }
                 sb.append("\n");
-                String content = safeNoteContent(n.getContent(), 1200);
+                String content = safeNoteContent(n.getContent(), 1000);
                 if (!content.isEmpty()) sb.append(content).append("\n");
             }
         }

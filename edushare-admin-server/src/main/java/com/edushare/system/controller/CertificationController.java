@@ -36,6 +36,12 @@ public class CertificationController {
         return Result.ok(service.pendingList(LoginUserContext.getUserId()));
     }
 
+    @Operation(summary = "管理员：待审核学校认证明细（含姓名、学校、学信网截图）")
+    @GetMapping("/pending-details")
+    public Result<List<java.util.Map<String, Object>>> pendingDetails() {
+        return Result.ok(service.pendingDetails(LoginUserContext.getUserId()));
+    }
+
     @Operation(summary = "全部学校列表（OCR 匹配不到时供用户选择）")
     @GetMapping("/schools")
     public Result<List<SchoolCandidate>> schools() {
